@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://portineria-app.netlify.app/sitemap.xml

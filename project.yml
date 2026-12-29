@@ -1,0 +1,38 @@
+name: Portineria
+options:
+  bundleIdPrefix: app.portineria
+  deploymentTarget: { macOS: "26.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    DEAD_CODE_STRIPPING: YES
+targets:
+  Portineria:
+    type: application
+    platform: macOS
+    sources: [Sources, { path: Resources, excludes: [Info.plist] }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.portineria.mac
+        PRODUCT_NAME: Portineria
+        INFOPLIST_FILE: Resources/Info.plist
+        ENABLE_HARDENED_RUNTIME: YES
+      configs:
+        Release: { CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO }
+  # The logic is compiled straight into the test bundle, so tests never launch the app.
+  PortineriaTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests, Sources/Core]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: app.portineria.mac.tests }
+schemes:
+  Portineria:
+    build: { targets: { Portineria: all } }
+    test: { targets: [PortineriaTests] }
