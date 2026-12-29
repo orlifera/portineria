@@ -59,9 +59,9 @@ private struct Row: View {
             }
             Spacer(minLength: 8)
             if e.stopping.contains(entry.port) { ProgressView().controlSize(.small).accessibilityLabel("Stopping \(name)") } else {
-                Button("Open") { NSWorkspace.shared.open(entry.address) }.accessibilityLabel("Open \(name), port \(entry.port)")
+                Button("Open") { NSWorkspace.shared.open(entry.address) }.accessibilityLabel(Text(verbatim: "Open \(name), port \(entry.port)"))
                 let hard = e.stubborn.contains(entry.port)
-                Button(hard ? "Force stop" : "Stop") { e.stop(entry) }.tint(hard ? .red : nil).help(hard ? "It ignored the first request. Unsaved work in it is lost." : "Like ⌃C in the terminal").accessibilityLabel("\(hard ? "Force stop" : "Stop") \(name), port \(entry.port)")
+                Button(hard ? "Force stop" : "Stop") { e.stop(entry) }.tint(hard ? .red : nil).help(hard ? "It ignored the first request. Unsaved work in it is lost." : "Like ⌃C in the terminal").accessibilityLabel(Text(verbatim: "\(hard ? "Force stop" : "Stop") \(name), port \(entry.port)"))
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 8).contentShape(.rect)
