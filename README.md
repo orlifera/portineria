@@ -22,7 +22,7 @@ Native Swift, for macOS 26 and later on Apple silicon. No permissions needed.
 
 ## What counts as a dev server
 
-Node, Bun, Deno, Python, Ruby, PHP, Java and a few others, when they were started in a project's folder, and programs built inside one. Editors, coding agents and apps never count, even when they work in the same folder. Servers in Docker show up as Docker, under the other ports.
+Node, Bun, Deno, Python, Ruby, PHP, Java and a few others, when they were started in a project's folder, and programs built inside one. Editors, coding agents and apps never count, even when they work in the same folder.
 
 If one command started several servers, *Stop* stops them all, as in the terminal.
 
