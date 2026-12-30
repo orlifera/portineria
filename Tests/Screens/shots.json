@@ -1,0 +1,9 @@
+{
+  "app": "build/Build/Products/Debug/Portineria.app/Contents/MacOS/Portineria",
+  "env": {"PORTINERIA_DATA": "$DATA", "PORTINERIA_SNAPSHOT": "$OUT"},
+  "shots": [
+    {"name": "panel-light", "env": {"SHOT_LOOK": "light"}},
+    {"name": "panel-dark-other-ports", "env": {"SHOT_LOOK": "dark"}, "files": {"state.json": {"others": true, "count": false}}},
+    {"name": "panel-empty", "env": {"SHOT_LOOK": "light", "PORTINERIA_EMPTY": "1"}}
+  ]
+}
