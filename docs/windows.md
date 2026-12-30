@@ -2,7 +2,7 @@
 
 The Windows version, in beta. It needs Windows 11.
 
-**What has been tested:** GitHub's Windows machine (Windows Server 2025, one display at 100%) builds it on every change and starts real servers in sample projects: Node, Python, `npm run dev` in a command prompt, and programs built inside a project, 64-bit and 32-bit. It checks the list, clicks *Open*, *Stop* and *Force stop* with the mouse, and checks that the shell, a second server in the same console, a script installed elsewhere and a Notepad that a server had opened all go on.
+**What has been tested:** GitHub's Windows machine (Windows Server 2025, one display at 100%) builds it on every change and starts real servers in sample projects: Node, Python, `npm run dev` in a command prompt, and programs built inside a project, 64-bit and 32-bit. It checks the list, clicks *Open*, *Stop* and *Force stop* with the mouse, also right after the server above has ended, and checks that the shell, a second server in the same console, a script installed elsewhere and a Notepad that a server had opened all go on.
 
 **What hasn't:** nobody has used it on a real PC. Docker Desktop and WSL, servers that run as administrator, Windows Terminal and the terminals inside editors, several displays, scaling above 100%, and the glass of the panel are untested. The Arm build has never been run.
 
@@ -24,6 +24,8 @@ On the Mac, *Stop* always asks the server politely, as Control-C does. Windows c
 Either way your shell stays open. Stop also ends the command that started the server, such as npm, and what that command started: runtimes, npm's own shells, and console programs inside the project. Portineria doesn't end a browser or an editor that the server opened. Node may, because it can take the programs it started down with it.
 
 Before stopping, Portineria looks again whether it still is the same process.
+
+While the pointer is over the panel, the list keeps still, so that a click can't land on another server. One that ended stays as *Stopped*, and new ones go to the end. When the pointer leaves, the list tidies itself.
 
 ## Other differences
 

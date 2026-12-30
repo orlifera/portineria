@@ -21,8 +21,8 @@ static class Program
         var store = new Store<AppState>(Host.DataFolder) { Problem = m => Host.Log("could not save: " + m) }; var engine = new Engine(); var panel = new Panel(store, engine);
         if (picture is { } path)
         {
-            engine.Show(Host.Env("SHOW") == "empty" ? [] : Panel.Sample()); if (Host.Env("SHOW") == "stubborn") { engine.Stubborn.Add(3000); engine.Stopping.Add(5173); }
-            Shot.Save(panel.Content(), Panel.Width, path); return;
+            engine.Show(Host.Env("SHOW") == "empty" ? [] : Panel.Sample()); if (Host.Env("SHOW") == "stubborn") { engine.Stubborn.Add(engine.Servers[0].Id); engine.Stopping.Add(engine.Servers[1].Id); }
+            Shot.Save(Host.Env("SHOW") == "stopped" ? panel.Held(() => engine.Show(Panel.Sample(later: true))) : panel.Content(), Panel.Width, path); return;
         }
         flyout = new Flyout(Panel.Width, panel.Content);
         var icon = new DoorIcon(store.State.Count, () => { engine.Look(); flyout.Toggle(); });

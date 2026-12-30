@@ -24,6 +24,8 @@ public sealed record Project(string Name, string Path);
 /// A port that is taken. Project is null if this is no dev server; then Note and Hint say what can be known about it.
 public sealed record Entry(int Port, int Pid, double Started, bool Everywhere, string Program, Project? Project = null, string? Kind = null, string? Note = null, string? Hint = null)
 {
+    /// Tells this server from a later one on the same port.
+    public (int Port, int Pid, double Started) Id => (Port, Pid, Started);
     public string Address => $"http://localhost:{Port}"; // by name, because some servers only listen on IPv6
 }
 /// Your own folder, and those that never hold a project of yours: Windows first, then Program Files and the like.

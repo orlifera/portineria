@@ -3,6 +3,8 @@ Snapshot 'panel-light' '{}' @{ PORTINERIA_LOOK = 'light' }
 Snapshot 'panel-dark-others' '{"others":true,"count":false}' @{ PORTINERIA_LOOK = 'dark' }
 Snapshot 'panel-empty' '{}' @{ PORTINERIA_LOOK = 'light'; PORTINERIA_SHOW = 'empty' }
 Snapshot 'panel-stubborn' '{}' @{ PORTINERIA_LOOK = 'dark'; PORTINERIA_SHOW = 'stubborn' }
+Snapshot 'panel-stopped-light' '{}' @{ PORTINERIA_LOOK = 'light'; PORTINERIA_SHOW = 'stopped' }
+Snapshot 'panel-stopped-dark' '{}' @{ PORTINERIA_LOOK = 'dark'; PORTINERIA_SHOW = 'stopped' }
 Snapshot 'panel-stubborn-light' '{"others":true}' @{ PORTINERIA_LOOK = 'light'; PORTINERIA_SHOW = 'stubborn' }
 
 # Real servers in sample projects. Each notes who asked, and says goodbye when it gets Ctrl+C.
@@ -30,6 +32,7 @@ $house = Project 'lighthouse'; New-Item -ItemType Directory -Force "$house/.git"
 $design = Project 'lighthouse/design'; $six = Serve $design $Node 'server.js', '3102', '-', '::1'
 $map = Project 'photo-map'; $stubborn = Serve $map $Node 'server.js', '3103', 'stubborn'
 # In Python, because Node takes its children down with it. In a shell, so that the server is ended without Ctrl+C.
+$pier = Project 'pier'; $upper = Serve $pier $Node 'server.js', '3051'; $lake = Project 'lake'; $lower = Serve $lake $Node 'server.js', '3052'; $hill = Project 'hill'
 $fam = Project 'family' 'pyproject.toml' '[project]'
 [IO.File]::WriteAllText("$fam/app.py", @'
 import http.server, subprocess, sys
@@ -47,7 +50,7 @@ $api = Serve $built "$built\console.exe" '3107'; $desk = Serve $built "$built\de
 $shop = Project 'corner-shop'; $other = Project 'neighbour'
 [IO.File]::WriteAllText("$shop/start.cmd", "@start `"`" /b /d `"$other`" node server.js 3401`r`n@call npm run dev`r`n")
 $shell = Serve $shop 'cmd.exe' '/k', 'start.cmd'
-Check 'the sample servers run' (Until 60 { (3100, 3101, 3103, 3104, 3105, 3106, 3107, 3108, 3400, 3401 | Where-Object { -not (Taken $_) }).Count -eq 0 -and (Answers 3102 '[::1]') }) "$(3100..3108 + 3400, 3401 | Where-Object { -not (Taken $_) })"
+Check 'the sample servers run' (Until 60 { (3051, 3052, 3100, 3101, 3103, 3104, 3105, 3106, 3107, 3108, 3400, 3401 | Where-Object { -not (Taken $_) }).Count -eq 0 -and (Answers 3102 '[::1]') }) "$(3100..3108 + 3400, 3401 | Where-Object { -not (Taken $_) })"
 
 $list = Listed; $list | Format-Table port, project, kind, network, path | Out-String -Width 200
 function Of($port) { $list | Where-Object port -eq $port }
@@ -70,13 +73,31 @@ $h = [Win]::Of($app.Id) | Where-Object { [Win]::Title($_) -eq 'Portineria' -and 
 Check 'the panel is open' ([bool]$h); Check 'whole, and next to the clock' (AtTheClock); Picture 'panel-real' | Out-Null; TrayPicture $app 'tray-number'
 $ui = [System.Windows.Automation.AutomationElement]::FromHandle($h)
 function Find1($name) { $ui.FindFirst('Descendants', (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $name)) }
-# Brings a button into view and clicks it with the mouse.
+function Middle($name) { $r = (Find1 $name).Current.BoundingRectangle; return "$([int]($r.X + $r.Width / 2)) $([int]($r.Y + $r.Height / 2))" }
+function PointAt($name) { $x, $y = (Middle $name) -split ' '; [Win]::SetCursorPos($x, $y) | Out-Null }
+function ClickHere { [Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+# Brings a button into view, puts the pointer on it, waits until the list is at rest, looks where it is now and clicks.
 function Press($name) {
-  $b = Find1 $name; if (-not $b) { "  --    no button: $name"; return }
+  # Right after a change Windows may not know the new buttons yet.
+  Until 5 { [bool](Find1 $name) } | Out-Null; $b = Find1 $name; if (-not $b) { "  --    no button: $name"; return }
   if ($b.Current.IsOffscreen) { try { $b.SetFocus() } catch { }; Start-Sleep 1; $b = Find1 $name }
-  $r = $b.Current.BoundingRectangle; [Win]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+  PointAt $name; Start-Sleep -Milliseconds 900; if (-not (Find1 $name)) { "  --    gone before the click: $name"; return }; PointAt $name; ClickHere
 }
 $n = $list.Count; Check 'it says how many there are' ([bool](Find1 "$n servers")) "$n"
+
+# The list must not move under the pointer: a server above the one aimed at ends, another one starts, and then comes the click.
+$all = 3051, 3052, 3100, 3101, 3103, 3104, 3105, 3106, 3107, 3108, 3400, 3401
+PointAt 'Stop lake, port 3052'; Start-Sleep 3; $spot = Middle 'Stop lake, port 3052'
+Stop-Process -Id $upper.Id -Force; $new = Serve $hill $Node 'server.js', '3050'
+Check 'a server that ends keeps its line while the pointer is there' (Until 10 { [bool](Find1 'Stopped pier, port 3051') -and [bool](Find1 'Stop hill, port 3050') }); Start-Sleep 1
+Check 'the others stay where they were' ((Middle 'Stop lake, port 3052') -eq $spot -and -not (Find1 'Stop pier, port 3051')) "$spot, now $(Middle 'Stop lake, port 3052')"; Picture 'panel-held' | Out-Null
+ClickHere; Check 'the click stops the server that was aimed at' ((Until 15 { $lower.HasExited }) -and (Test-Path "$lake/bye.txt")); Start-Sleep 1
+$left = $all | Where-Object { Taken $_ }; Check 'and no other' ("$left" -eq "$($all | Where-Object { $_ -notin 3051, 3052 })" -and (Taken 3050) -and (Answers 3102 '[::1]')) "$left"
+Check 'its line stays too' (Until 6 { [bool](Find1 'Stopped lake, port 3052') }); ClickHere; Start-Sleep 2; Check 'and a second click there does nothing' (-not (Find1 'Stopping hill') -and (Taken 3050) -and (Answers 3100))
+[Win]::SetCursorPos(200, 60) | Out-Null
+Check 'the list is tidy again when the pointer leaves' (Until 8 { -not (Find1 'Stopped pier, port 3051') -and -not (Find1 'Stopped lake, port 3052') -and [bool](Find1 'Stop hill, port 3050') }); Start-Sleep 1
+Check 'with the new server in its place' ([int]((Middle 'Stop hill, port 3050') -split ' ')[1] -lt [int]((Middle 'Stop bakery-site, port 3100') -split ' ')[1]); Picture 'panel-tidy' | Out-Null
+RunCli stop 3050 | Out-Null; Check 'the new server stops' ($Code1 -eq 0 -and $new.WaitForExit(5000))
 
 $before = [Win]::Of(0); Remove-Item "$bakery/asked.txt" -ErrorAction Ignore
 Press 'Open bakery-site, port 3100'
@@ -86,7 +107,7 @@ foreach ($w in [Win]::Of(0) | Where-Object { $_ -notin $before }) { [uint32]$id 
 
 Press 'Stop bakery-site, port 3100'
 Check 'Stop presses Ctrl+C for a server alone in its console' (Until 15 { $gentle.HasExited -and (Test-Path "$bakery/bye.txt") }); Check 'and frees the port' (-not (Taken 3100))
-Check 'it leaves the list' (Until 10 { -not (Find1 'Stop bakery-site, port 3100') })
+Check 'its line says so' (Until 10 { -not (Find1 'Stop bakery-site, port 3100') -and [bool](Find1 'Stopped bakery-site, port 3100') })
 Press 'Stop photo-map, port 3103'
 Check 'a server that ignores Ctrl+C runs on' ((Until 20 { [bool](Find1 'Force stop photo-map, port 3103') }) -and (Test-Path "$map/bye.txt") -and -not $stubborn.HasExited); Picture 'force-stop' | Out-Null
 Press 'Force stop photo-map, port 3103'; Check 'Force stop ends it' (Until 10 { $stubborn.HasExited -and -not (Taken 3103) })
@@ -103,12 +124,13 @@ Start-Sleep 2; Check 'the shell and the other server in that console go on' (-no
 foreach ($x in @(3101, $py), @(3102, $six), @(3106, $small), @(3107, $api)) { $said = RunCli stop $x[0]; Check "port $($x[0]) stops" ($Code1 -eq 0 -and $x[1].WaitForExit(5000)) $said }
 Check 'everything unrelated survived' ((Answers 3105) -and (Answers 3401) -and (Taken 3108) -and -not $agent.HasExited -and -not $desk.HasExited)
 
-Check 'the panel follows' (Until 10 { [bool](Find1 '1 server') }); Start-Sleep 1; Check 'and stays next to the clock' (AtTheClock); Picture 'panel-one-left' | Out-Null; TrayPicture $app 'tray-one'
+[Win]::SetCursorPos(200, 60) | Out-Null
+Check 'the panel follows' (Until 10 { [bool](Find1 '1 server') -and -not (Find1 'Stopped corner-shop, port 3400') }); Start-Sleep 1; Check 'and stays next to the clock' (AtTheClock); Picture 'panel-one-left' | Out-Null; TrayPicture $app 'tray-one'
 Press 'Show the number in the icon'; Start-Sleep 1; TrayPicture $app 'tray-open'
 Check 'the setting is saved' ((Get-Content "$($app.Data)/state.json" | ConvertFrom-Json).count -eq $false)
 $fold = $ui.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match '^Other ports in use, \d+, shown$' } | Select-Object -First 1
 Press $fold.Current.Name; Start-Sleep 1; Check 'the other ports fold away' ((Get-Content "$($app.Data)/state.json" | ConvertFrom-Json).others -eq $false -and (AtTheClock)); Picture 'panel-folded' | Out-Null
-RunCli stop 3401 | Out-Null; Check 'nobody in' (Until 15 { [bool](Find1 'Nobody in') }); Start-Sleep 1; TrayPicture $app 'tray-closed'; Picture 'panel-nobody' | Out-Null
+[Win]::SetCursorPos(200, 60) | Out-Null; RunCli stop 3401 | Out-Null; Check 'nobody in' (Until 15 { [bool](Find1 'Nobody in') }); Start-Sleep 1; TrayPicture $app 'tray-closed'; Picture 'panel-nobody' | Out-Null
 StopApp $app
 
 $app = StartApp 'idle'; Start-Sleep 8; $app.Refresh(); $c = $app.TotalProcessorTime.TotalSeconds; Start-Sleep 30; $app.Refresh(); $c = $app.TotalProcessorTime.TotalSeconds - $c
