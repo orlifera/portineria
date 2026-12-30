@@ -123,12 +123,13 @@ Start-Sleep 2; Check 'the shell and the other server in that console go on' (-no
 foreach ($x in @(3101, $py), @(3102, $six), @(3106, $small), @(3107, $api)) { $said = RunCli stop $x[0]; Check "port $($x[0]) stops" ($Code1 -eq 0 -and $x[1].WaitForExit(5000)) $said }
 Check 'everything unrelated survived' ((Answers 3105) -and (Answers 3401) -and (Taken 3108) -and -not $agent.HasExited -and -not $desk.HasExited)
 
-Check 'the panel follows' (Until 10 { [bool](Find1 '1 server') }); Start-Sleep 1; Check 'and stays next to the clock' (AtTheClock); Picture 'panel-one-left' | Out-Null; TrayPicture $app 'tray-one'
+[Win]::SetCursorPos(200, 60) | Out-Null
+Check 'the panel follows' (Until 10 { [bool](Find1 '1 server') -and -not (Find1 'Stopped corner-shop, port 3400') }); Start-Sleep 1; Check 'and stays next to the clock' (AtTheClock); Picture 'panel-one-left' | Out-Null; TrayPicture $app 'tray-one'
 Press 'Show the number in the icon'; Start-Sleep 1; TrayPicture $app 'tray-open'
 Check 'the setting is saved' ((Get-Content "$($app.Data)/state.json" | ConvertFrom-Json).count -eq $false)
 $fold = $ui.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match '^Other ports in use, \d+, shown$' } | Select-Object -First 1
 Press $fold.Current.Name; Start-Sleep 1; Check 'the other ports fold away' ((Get-Content "$($app.Data)/state.json" | ConvertFrom-Json).others -eq $false -and (AtTheClock)); Picture 'panel-folded' | Out-Null
-RunCli stop 3401 | Out-Null; Check 'nobody in' (Until 15 { [bool](Find1 'Nobody in') }); Start-Sleep 1; TrayPicture $app 'tray-closed'; Picture 'panel-nobody' | Out-Null
+[Win]::SetCursorPos(200, 60) | Out-Null; RunCli stop 3401 | Out-Null; Check 'nobody in' (Until 15 { [bool](Find1 'Nobody in') }); Start-Sleep 1; TrayPicture $app 'tray-closed'; Picture 'panel-nobody' | Out-Null
 StopApp $app
 
 $app = StartApp 'idle'; Start-Sleep 8; $app.Refresh(); $c = $app.TotalProcessorTime.TotalSeconds; Start-Sleep 30; $app.Refresh(); $c = $app.TotalProcessorTime.TotalSeconds - $c
