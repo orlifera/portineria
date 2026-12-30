@@ -27,6 +27,9 @@ struct Entry: Identifiable, Equatable {
     var project: Project?
     var kind: String?
     var id: Int { port }
+    /// Tells this server from a later one on the same port.
+    struct Mark: Hashable { var port: Int, pid: Int32, started: Double }
+    var mark: Mark { Mark(port: port, pid: pid, started: started) }
     var address: URL { URL(string: "http://localhost:\(port)")! } // by name, because some servers only listen on IPv6
 }
 struct Project: Equatable { var name, path: String }

@@ -6,11 +6,16 @@ import SwiftUI
 @MainActor final class Dropdown: NSObject, NSWindowDelegate {
     private final class Panel: NSPanel {
         override var canBecomeKey: Bool { true }
+        /// The keyboard was used last, so a button here may have the focus.
+        var typing = false
+        override func sendEvent(_ e: NSEvent) { if e.type == .keyDown { typing = true } else if e.type == .leftMouseDown { typing = false }; super.sendEvent(e) }
         override func cancelOperation(_ sender: Any?) { close() }
     }
     private let panel = Panel(contentRect: CGRect(x: 0, y: 0, width: 330, height: 200), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
     private var middle: CGFloat = 0, area = CGRect.zero, size = CGSize(width: 330, height: 200), closed = Date.distantPast, watch: Any?
     var isShown: Bool { panel.isVisible }
+    /// Somebody may be about to click: nothing in the panel should move now.
+    var isInUse: Bool { isShown && (panel.frame.contains(NSEvent.mouseLocation) || NSEvent.pressedMouseButtons != 0 || panel.typing || NSWorkspace.shared.isVoiceOverEnabled) }
 
     init(_ content: some View) {
         super.init()
@@ -29,7 +34,7 @@ import SwiftUI
         area = screen.visibleFrame
         // Even if the menu bar takes no room now, it comes down over the top edge.
         area.size.height = min(area.maxY, screen.frame.maxY - max(screen.safeAreaInsets.top, NSStatusBar.system.thickness)) - area.minY
-        middle = button?.window?.frame.midX ?? area.maxX; place(); panel.orderFrontRegardless(); panel.makeKey() // without activating the app, so that closing it does not move the focus
+        middle = button?.window?.frame.midX ?? area.maxX; panel.typing = false; place(); panel.orderFrontRegardless(); panel.makeKey() // without activating the app, so that closing it does not move the focus
         watch = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in MainActor.assumeIsolated { self?.panel.close() } }
     }
     private func fit(_ s: CGSize) { guard s.width > 1, s.height > 1, s != size else { return }; size = s; if area != .zero { place() } }

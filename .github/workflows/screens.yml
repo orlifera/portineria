@@ -16,6 +16,8 @@ jobs:
       - run: brew install xcodegen
       - name: Build
         run: xcodegen generate --quiet && xcodebuild -project Portineria.xcodeproj -scheme Portineria -configuration Debug -derivedDataPath build -destination 'platform=macOS' -quiet build
+      - name: Click on the panel while servers come and go
+        run: PORTINERIA_DATA="$RUNNER_TEMP/trial" PORTINERIA_TRIAL=1 build/Build/Products/Debug/Portineria.app/Contents/MacOS/Portineria
       - name: Compare
         run: swift -O scripts/screens.swift
       - name: Keep the pictures

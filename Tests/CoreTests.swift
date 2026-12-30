@@ -46,6 +46,15 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Ports.aim(at: proc(62, 30, group: 30), table([agent])), .these([62]))
         XCTAssertEqual(Ports.aim(at: proc(63, 1, group: 0), [:]), .these([63])); XCTAssertEqual(Ports.aim(at: proc(64, 1, group: 1), table([proc(1, 0)])), .these([64]))
     }
+    /// A server that ends must not put the next one under the pointer.
+    func testTheListKeepsStill() {
+        func e(_ port: Int, _ name: String = "shop", pid: Int32 = 1) -> Entry { Entry(port: port, pid: pid, started: 5, everywhere: false, program: "node", project: Project(name: name, path: "/x/" + name), kind: nil) }
+        let seats = [e(3000), e(3001), e(3002)].map { Seat(entry: $0) }
+        XCTAssertEqual(Roster.keep(seats, [e(2000), e(3001), e(3002)]), [Seat(entry: e(3000), gone: true), Seat(entry: e(3001)), Seat(entry: e(3002)), Seat(entry: e(2000))])
+        XCTAssertEqual(Roster.keep(seats, [e(3000, pid: 9), e(3001, "other"), e(3002)]), [Seat(entry: e(3000, pid: 9)), Seat(entry: e(3001), gone: true), Seat(entry: e(3002)), Seat(entry: e(3001, "other"))], "the same project comes back to its line, another one does not")
+        XCTAssertNotEqual(Seat(entry: e(3000)).id, Seat(entry: e(3000, pid: 9)).id, "a click that began on one does not end on the other")
+        XCTAssertEqual(Roster.keep(Roster.keep(seats, []), [e(3000)]).map(\.gone), [false, true, true]); XCTAssertEqual(Roster.keep([], [e(1)]).count, 1)
+    }
     func testAges() { XCTAssertEqual([-5, 30, 60, 3599, 3600, 86400, 200000].map(Ports.age), ["just started", "just started", "1 min", "59 min", "1 h", "1 day", "2 days"]) }
     func testStoreKeepsDefaultsForMissingKeys() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString); defer { try? FileManager.default.removeItem(at: dir) }

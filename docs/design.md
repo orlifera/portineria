@@ -8,6 +8,8 @@
 
 **Decisions**
 - A dev server needs both a known runtime and a project's folder. The folder alone is not enough: editors and coding agents work in the same folders, and must never get a Stop button.
+- The list keeps still while the pointer is over the panel or the keyboard is in use there. Otherwise a server that ends would move the next one under the pointer, and the click would stop the wrong one. A server that ended stays as a grey line, and new ones go to the end.
+- A click counts only for the server its line showed, known by port, process and start time, and not in the first half second after something moved.
 - Stop signals the whole process group if a runtime in the same project leads it, which is what the terminal does with Control-C. If a shell or an agent leads the group, only the server and the runtimes right above it are signalled.
 - Before a signal, the port is read again. The process has to be the same one, with the same start time, because macOS reuses numbers.
 - The first signal is always the polite one. Force needs a second click.

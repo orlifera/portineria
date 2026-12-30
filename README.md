@@ -19,6 +19,7 @@ Native Swift, for macOS 26 and later on Apple silicon. No permissions needed. Th
 - **Project, port and age.** So you find the server you started on Thursday.
 - **Open** shows it in your browser. Right-click for its address or its folder.
 - **Stop** does what <kbd>⌃</kbd><kbd>C</kbd> does in the terminal. If the server ignores that, the button turns into *Force stop*.
+- **The list keeps still** while you point at it, so a server that ends doesn't put another one under your click. It stays as *Stopped* until you move away.
 - **Other ports in use** names the programs that hold the rest, such as the AirPlay Receiver on 5000. Portineria can't stop those.
 - **The Wi-Fi sign** means a server listens on your network, not only on this Mac.
 
