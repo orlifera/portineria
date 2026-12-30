@@ -78,7 +78,8 @@ function PointAt($name) { $x, $y = (Middle $name) -split ' '; [Win]::SetCursorPo
 function ClickHere { [Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
 # Brings a button into view, puts the pointer on it, waits until the list is at rest, looks where it is now and clicks.
 function Press($name) {
-  $b = Find1 $name; if (-not $b) { "  --    no button: $name"; return }
+  # Right after a change Windows may not know the new buttons yet.
+  Until 5 { [bool](Find1 $name) } | Out-Null; $b = Find1 $name; if (-not $b) { "  --    no button: $name"; return }
   if ($b.Current.IsOffscreen) { try { $b.SetFocus() } catch { }; Start-Sleep 1; $b = Find1 $name }
   PointAt $name; Start-Sleep -Milliseconds 900; if (-not (Find1 $name)) { "  --    gone before the click: $name"; return }; PointAt $name; ClickHere
 }
@@ -106,7 +107,7 @@ foreach ($w in [Win]::Of(0) | Where-Object { $_ -notin $before }) { [uint32]$id 
 
 Press 'Stop bakery-site, port 3100'
 Check 'Stop presses Ctrl+C for a server alone in its console' (Until 15 { $gentle.HasExited -and (Test-Path "$bakery/bye.txt") }); Check 'and frees the port' (-not (Taken 3100))
-Check 'it leaves the list' (Until 10 { -not (Find1 'Stop bakery-site, port 3100') })
+Check 'its line says so' (Until 10 { -not (Find1 'Stop bakery-site, port 3100') -and [bool](Find1 'Stopped bakery-site, port 3100') })
 Press 'Stop photo-map, port 3103'
 Check 'a server that ignores Ctrl+C runs on' ((Until 20 { [bool](Find1 'Force stop photo-map, port 3103') }) -and (Test-Path "$map/bye.txt") -and -not $stubborn.HasExited); Picture 'force-stop' | Out-Null
 Press 'Force stop photo-map, port 3103'; Check 'Force stop ends it' (Until 10 { $stubborn.HasExited -and -not (Taken 3103) })
