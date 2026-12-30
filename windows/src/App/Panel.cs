@@ -63,7 +63,7 @@ sealed class Panel(Store<AppState> store, Engine engine)
         else
         {
             bool hard = engine.Stubborn.Contains(e.Port); var word = hard ? "Force stop" : "Stop";
-            var open = Ui.Button("Open", () => Start(e.Address)); AutomationProperties.SetName(open, $"Open {p.Name}, port {e.Port}");
+            var open = Ui.Button("Open", () => Try(e.Address, () => Process.Start(new ProcessStartInfo(e.Address) { UseShellExecute = true })?.Dispose())); AutomationProperties.SetName(open, $"Open {p.Name}, port {e.Port}");
             var stop = Ui.Button(word, () => engine.Stop(e)); AutomationProperties.SetName(stop, $"{word} {p.Name}, port {e.Port}");
             stop.ToolTip = hard ? "It ignored Ctrl+C. Unsaved work in it is lost." : "Presses Ctrl+C for it if it has a console of its own. Otherwise Windows ends it at once.";
             if (hard) stop.SetResourceReference(Control.ForegroundProperty, "SystemFillColorCriticalBrush");
@@ -72,7 +72,7 @@ sealed class Panel(Store<AppState> store, Engine engine)
         var row = new Border { Background = Brushes.Transparent, Padding = new Thickness(0, 8, 0, 8), Child = Ui.Between(left, right), ContextMenu = new ContextMenu() };
         void Item(string s, Action a) { var i = new MenuItem { Header = s }; i.Click += (_, _) => a(); row.ContextMenu.Items.Add(i); }
         Item("Copy address", () => { try { Clipboard.SetText(e.Address); } catch (System.Runtime.InteropServices.COMException x) { Host.Log($"the clipboard is busy: {x.Message}"); } });
-        Item("Show folder in Explorer", () => Start("explorer.exe", $"/select,\"{p.Path}\""));
+        Item("Show folder in Explorer", () => Try(p.Path, () => Host.Reveal(p.Path)));
         row.ContextMenu.Opened += (_, _) => menu = true; row.ContextMenu.Closed += (_, _) => menu = false; return row;
     }
     UIElement Fold(int count)
@@ -89,9 +89,9 @@ sealed class Panel(Store<AppState> store, Engine engine)
         if (e.Note != null) { var n = Ui.Text(e.Note, 13, faint: true); n.Margin = new Thickness(10, 0, 0, 0); DockPanel.SetDock(n, Dock.Right); p.Children.Add(n); }
         p.Children.Add(name); return p;
     }
-    static void Start(string what, string arguments = "")
+    static void Try(string what, Action open)
     {
-        try { Process.Start(new ProcessStartInfo(what, arguments) { UseShellExecute = true })?.Dispose(); } catch (System.ComponentModel.Win32Exception x) { Host.Log($"could not open {what}: {x.Message}"); }
+        try { open(); } catch (System.ComponentModel.Win32Exception x) { Host.Log($"could not open {what}: {x.Message}"); }
     }
 
     /// Invented projects, so that nobody's real ones end up in a picture.

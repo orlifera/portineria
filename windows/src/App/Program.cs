@@ -6,15 +6,20 @@ namespace Portineria;
 
 static class Program
 {
-    static Flyout flyout = null!;
+    static Flyout flyout = null!; static string? picture;
 
     [STAThread]
-    static int Main(string[] a) => Asker.Run(a) ?? Command.Run(a) ?? Host.Run("Portineria", Start, () => flyout.Show());
+    static int Main(string[] a)
+    {
+        if ((Asker.Run(a) ?? Command.Run(a)) is { } code) return code;
+        if (Environment.GetEnvironmentVariable("PORTINERIA_SNAPSHOT") is { Length: > 0 } p) picture = System.IO.Path.GetFullPath(p); // before Host leaves the current folder
+        return Host.Run("Portineria", Start, () => flyout.Show());
+    }
 
     static void Start()
     {
         var store = new Store<AppState>(Host.DataFolder) { Problem = m => Host.Log("could not save: " + m) }; var engine = new Engine(); var panel = new Panel(store, engine);
-        if (Host.Env("SNAPSHOT") is { } path)
+        if (picture is { } path)
         {
             engine.Show(Host.Env("SHOW") == "empty" ? [] : Panel.Sample()); if (Host.Env("SHOW") == "stubborn") { engine.Stubborn.Add(3000); engine.Stopping.Add(5173); }
             Shot.Save(panel.Content(), Panel.Width, path); return;

@@ -23,8 +23,8 @@ function Project($name, $marker = 'package.json', $text = '{"private":true,"scri
 function Serve($folder, $program, [string[]]$arguments, $style = 'Hidden') { $p = Start-Process $program $arguments -WorkingDirectory $folder -WindowStyle $style -PassThru; $script:Servers += $p; return $p }
 function Answers($port, $where = '127.0.0.1') { try { (Invoke-WebRequest "http://${where}:$port/" -TimeoutSec 3 -UseBasicParsing).StatusCode -eq 200 } catch { $false } }
 function Taken($port) { [bool](Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction Ignore) }
-function Cli { $o = (& $Exe @args 2>&1 | Out-String).Trim(); $script:Code1 = $LASTEXITCODE; return $o }
-function Listed { return @(Cli list --json | ConvertFrom-Json) }
+function RunCli { $o = (& $Exe @args 2>&1 | Out-String).Trim(); $script:Code1 = $LASTEXITCODE; return $o }
+function Listed { return @(RunCli list --json | ConvertFrom-Json) }
 
 $bakery = Project 'bakery-site'; $gentle = Serve $bakery $Node 'server.js', '3100'
 $tide = Project 'tide-clock' 'pyproject.toml' '[project]'; $py = Serve $tide $Python '-m', 'http.server', '3101', '--bind', '127.0.0.1'
@@ -58,10 +58,10 @@ if ($py32exe) { Check 'a 32-bit server' ((Of 3106).project -eq 'old-mill' -and (
 Check 'a program built in the project' ((Of 3107).project -eq 'mill-wheel'); Check 'but not one with windows' (-not (Of 3108))
 Check 'npm in a shell' ((Of 3400).project -eq 'corner-shop' -and (Of 3401).project -eq 'neighbour')
 Check 'an agent on Node in a project is no server' (-not (Of 3105))
-$said = Cli stop 3105; Check 'and is not stopped' ($Code1 -eq 1 -and $said -match 'no dev server' -and (Answers 3105)) $said
-$said = Cli stop 135; Check 'nor is Windows' ($Code1 -eq 1 -and $said -match 'no dev server' -and (Taken 135)) $said
-$said = Cli stop 3999; Check 'a free port is free' ($Code1 -eq 1 -and $said -match 'Nothing listens') $said
-$text = Cli list; Check 'the list as text' ($text -match "3100\tbakery-site\t-\t(just started|\d+ min)") $text
+$said = RunCli stop 3105; Check 'and is not stopped' ($Code1 -eq 1 -and $said -match 'no dev server' -and (Answers 3105)) $said
+$said = RunCli stop 135; Check 'nor is Windows' ($Code1 -eq 1 -and $said -match 'no dev server' -and (Taken 135)) $said
+$said = RunCli stop 3999; Check 'a free port is free' ($Code1 -eq 1 -and $said -match 'Nothing listens') $said
+$text = RunCli list; Check 'the list as text' ($text -match "3100\tbakery-site\t-\t(just started|\d+ min)") $text
 
 # The app itself.
 $app = StartApp 'real' '{"others":true}' @{ PORTINERIA_PANEL = '1'; PORTINERIA_KEEP = '1'; PORTINERIA_LOOK = 'light' }; Start-Sleep 6
@@ -91,16 +91,16 @@ Check 'a server that ignores Ctrl+C runs on' ((Until 20 { [bool](Find1 'Force st
 Press 'Force stop photo-map, port 3103'; Check 'Force stop ends it' (Until 10 { $stubborn.HasExited -and -not (Taken 3103) })
 $child = Get-Process -Id ([int](Get-Content "$fam/child.txt")) -ErrorAction Ignore; $opened = Get-Process -Id ([int](Get-Content "$fam/opened.txt")) -ErrorAction Ignore
 Check 'a server with a child and an open Notepad' ($child -and $opened)
-$said = Cli stop 3104; Check 'stops together with its child' ($Code1 -eq 0 -and $said -match '3104 is free' -and (Until 5 { $family.HasExited -and $child.HasExited })) $said
+$said = RunCli stop 3104; Check 'stops together with its child' ($Code1 -eq 0 -and $said -match '3104 is free' -and (Until 5 { $family.HasExited -and $child.HasExited })) $said
 Check 'and leaves the Notepad it opened' (-not $opened.HasExited); if ($opened -and -not $opened.HasExited) { $opened.Kill() }
 
 $npm = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($shell.Id)" | Where-Object CommandLine -match 'npm-cli'
-$said = Cli stop 3400; Check 'npm run dev stops' ($Code1 -eq 0 -and (Until 5 { -not (Taken 3400) })) $said
+$said = RunCli stop 3400; Check 'npm run dev stops' ($Code1 -eq 0 -and (Until 5 { -not (Taken 3400) })) $said
 Check 'with npm itself' ($npm -and (Until 5 { -not (Get-Process -Id $npm.ProcessId -ErrorAction Ignore) })) "$($npm.ProcessId)"
 Check 'at once, without Ctrl+C, because it shares its console' (-not (Test-Path "$shop/bye.txt"))
 Start-Sleep 2; Check 'the shell and the other server in that console go on' (-not $shell.HasExited -and (Answers 3401) -and -not (Test-Path "$other/bye.txt"))
-foreach ($x in @(3101, $py), @(3102, $six), @(3107, $api)) { $said = Cli stop $x[0]; Check "port $($x[0]) stops" ($Code1 -eq 0 -and $x[1].WaitForExit(5000)) $said }
-if ($py32exe) { $said = Cli stop 3106; Check 'the 32-bit server stops' ($Code1 -eq 0 -and $py32.WaitForExit(5000)) $said }
+foreach ($x in @(3101, $py), @(3102, $six), @(3107, $api)) { $said = RunCli stop $x[0]; Check "port $($x[0]) stops" ($Code1 -eq 0 -and $x[1].WaitForExit(5000)) $said }
+if ($py32exe) { $said = RunCli stop 3106; Check 'the 32-bit server stops' ($Code1 -eq 0 -and $py32.WaitForExit(5000)) $said }
 Check 'everything unrelated survived' ((Answers 3105) -and (Answers 3401) -and (Taken 3108) -and -not $agent.HasExited -and -not $desk.HasExited)
 
 Check 'the panel follows' (Until 10 { [bool](Find1 '1 server') }); Picture 'panel-one-left' | Out-Null; TrayPicture $app 'tray-one'
@@ -108,7 +108,7 @@ Press 'Show the number in the icon'; Start-Sleep 1; TrayPicture $app 'tray-open'
 Check 'the setting is saved' ((Get-Content "$($app.Data)/state.json" | ConvertFrom-Json).count -eq $false)
 $fold = $root.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match '^Other ports in use, \d+, shown$' } | Select-Object -First 1
 Press $fold.Current.Name; Start-Sleep 1; Check 'the other ports fold away' ((Get-Content "$($app.Data)/state.json" | ConvertFrom-Json).others -eq $false); Picture 'panel-folded' | Out-Null
-Cli stop 3401 | Out-Null; Check 'nobody in' (Until 15 { [bool](Find1 'Nobody in') }); Start-Sleep 1; TrayPicture $app 'tray-closed'; Picture 'panel-nobody' | Out-Null
+RunCli stop 3401 | Out-Null; Check 'nobody in' (Until 15 { [bool](Find1 'Nobody in') }); Start-Sleep 1; TrayPicture $app 'tray-closed'; Picture 'panel-nobody' | Out-Null
 StopApp $app
 
 $app = StartApp 'idle'; Start-Sleep 8; $app.Refresh(); $c = $app.TotalProcessorTime.TotalSeconds; Start-Sleep 30; $app.Refresh(); $c = $app.TotalProcessorTime.TotalSeconds - $c
