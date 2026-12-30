@@ -8,7 +8,7 @@
 
 **Who's on port 3000? See every dev server on your Mac, and stop it with a click.**
 
-Native Swift, for macOS 26 and later on Apple silicon. No permissions needed.
+Native Swift, for macOS 26 and later on Apple silicon. No permissions needed. There is a [version for Windows 11](docs/windows.md) too, in beta.
 
 <img src="docs/images/panel.webp" width="390" alt="The panel: four dev servers with project, port, tool and age, each with Open and Stop, and the other ports in use below">
 
@@ -32,6 +32,8 @@ If one command started several servers, *Stop* stops them all, as in the termina
 
     brew install xcodegen
     ./scripts/install.sh         # build, sign with your own certificate if you have one, install
+
+For Windows, see [Portineria for Windows](docs/windows.md).
 
 ## In scripts
 
