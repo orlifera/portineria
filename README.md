@@ -4,6 +4,8 @@
 
 # Portineria
 
+[![Tests](https://raw.githubusercontent.com/orlifera/portineria/badges/tests.svg)](https://github.com/orlifera/portineria/actions/workflows/tests.yml) [![Core coverage](https://raw.githubusercontent.com/orlifera/portineria/badges/coverage.svg)](#tests) [![Version](https://raw.githubusercontent.com/orlifera/portineria/badges/version.svg)](https://github.com/orlifera/portineria/releases/latest)
+
 **Who's on port 3000? See every dev server on your Mac, and stop it with a click.**
 
 Native Swift, for macOS 26 and later on Apple silicon. No permissions needed.
@@ -51,3 +53,7 @@ Set `PORTINERIA_DATA=/some/folder` to run with other settings than your own.
 `Sources/Core/Ports.swift` decides what a dev server is and what *Stop* reaches, and is covered by `Tests`. `Sources/Services/Probe.swift` talks to macOS. The reasons behind it all are in [docs/design.md](docs/design.md).
 
 Push a tag like `v1.0.0` and GitHub builds a release. `scripts/deploy-site.sh` then publishes `site/` with it. A build from `install.sh` contains the name on your certificate, so don't share it.
+
+## Tests
+
+GitHub runs the tests on every push. Core coverage is the share of lines in `Sources/Core`, the app's logic, that they run. Windows and calls to macOS are left out of that number.
