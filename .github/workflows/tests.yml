@@ -16,7 +16,7 @@ jobs:
     outputs:
       coverage: ${{ steps.coverage.outputs.percent }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: brew install xcodegen
       - name: Test
         run: xcodegen generate --quiet && xcodebuild -project Portineria.xcodeproj -scheme Portineria -derivedDataPath build -resultBundlePath build/tests.xcresult -enableCodeCoverage YES -destination 'platform=macOS' test
@@ -34,7 +34,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Draw and publish
         env:
           GH_TOKEN: ${{ github.token }}
