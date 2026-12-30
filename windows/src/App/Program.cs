@@ -1,0 +1,31 @@
+using System;
+using Kit;
+using Portineria.Core;
+
+namespace Portineria;
+
+static class Program
+{
+    static Flyout flyout = null!;
+
+    [STAThread]
+    static int Main(string[] a) => Asker.Run(a) ?? Command.Run(a) ?? Host.Run("Portineria", Start, () => flyout.Show());
+
+    static void Start()
+    {
+        var store = new Store<AppState>(Host.DataFolder) { Problem = m => Host.Log("could not save: " + m) }; var engine = new Engine(); var panel = new Panel(store, engine);
+        if (Host.Env("SNAPSHOT") is { } path)
+        {
+            engine.Show(Host.Env("SHOW") == "empty" ? [] : Panel.Sample()); if (Host.Env("SHOW") == "stubborn") { engine.Stubborn.Add(3000); engine.Stopping.Add(5173); }
+            Shot.Save(panel.Content(), Panel.Width, path); return;
+        }
+        flyout = new Flyout(Panel.Width, panel.Content);
+        var icon = new DoorIcon(store.State.Count, () => { engine.Look(); flyout.Toggle(); });
+        engine.Changed += () => { icon.Set(engine.Servers.Count, store.State.Count); panel.Refresh(flyout); };
+        store.Changed += () => { icon.Set(engine.Servers.Count, store.State.Count); Defer(() => panel.Refresh(flyout)); };
+        engine.Look(); Host.Every(10, engine.Look); Host.Every(2, () => { if (flyout.Open) engine.Look(); });
+        if (Host.Env("PANEL") != null) flyout.Show();
+    }
+    /// After the click that asked for it is over.
+    static void Defer(Action a) => System.Windows.Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, a);
+}

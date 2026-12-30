@@ -1,0 +1,125 @@
+. "$PSScriptRoot/kit.ps1"
+Snapshot 'panel-light' '{}' @{ PORTINERIA_LOOK = 'light' }
+Snapshot 'panel-dark-others' '{"others":true,"count":false}' @{ PORTINERIA_LOOK = 'dark' }
+Snapshot 'panel-empty' '{}' @{ PORTINERIA_LOOK = 'light'; PORTINERIA_SHOW = 'empty' }
+Snapshot 'panel-stubborn' '{}' @{ PORTINERIA_LOOK = 'dark'; PORTINERIA_SHOW = 'stubborn' }
+Snapshot 'panel-stubborn-light' '{"others":true}' @{ PORTINERIA_LOOK = 'light'; PORTINERIA_SHOW = 'stubborn' }
+
+# Real servers in sample projects. Each notes who asked, and says goodbye when it gets Ctrl+C.
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type 'using System; using System.Runtime.InteropServices; public static class Con { [DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(IntPtr h, bool add); }'
+[Con]::SetConsoleCtrlHandler([IntPtr]::Zero, $false) | Out-Null # a program started where Ctrl+C is ignored would ignore it too
+$Code = "$env:USERPROFILE/code"; $Node = (Get-Command node).Source; $Python = (Get-Command python).Source; $script:Servers = @()
+$Js = @'
+const fs = require('fs'), http = require('http'), [port, how, host] = process.argv.slice(2), at = process.env.NOTES || '.';
+http.createServer((q, r) => { fs.appendFileSync(at + '/asked.txt', q.url + ' ' + q.headers['user-agent'] + '\n'); r.end('hello from ' + port); }).listen(+port, host || undefined);
+process.on('SIGINT', () => { fs.writeFileSync(at + '/bye.txt', 'bye'); if (how !== 'stubborn') process.exit(0); });
+if (how === 'family') { const { spawn } = require('child_process'); const o = { stdio: 'ignore', detached: false };
+  fs.writeFileSync('child.txt', '' + spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], o).pid); fs.writeFileSync('opened.txt', '' + spawn('notepad.exe', [], o).pid); }
+'@
+function Project($name, $marker = 'package.json', $text = '{"private":true,"scripts":{"dev":"node server.js 3400"}}') {
+  $d = "$Code/$name"; New-Item -ItemType Directory -Force $d | Out-Null; [IO.File]::WriteAllText("$d/$marker", $text); [IO.File]::WriteAllText("$d/server.js", $Js); return (Resolve-Path $d).Path
+}
+function Serve($folder, $program, [string[]]$arguments, $style = 'Hidden') { $p = Start-Process $program $arguments -WorkingDirectory $folder -WindowStyle $style -PassThru; $script:Servers += $p; return $p }
+function Answers($port, $where = '127.0.0.1') { try { (Invoke-WebRequest "http://${where}:$port/" -TimeoutSec 3 -UseBasicParsing).StatusCode -eq 200 } catch { $false } }
+function Taken($port) { [bool](Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction Ignore) }
+function Cli { $o = (& $Exe @args 2>&1 | Out-String).Trim(); $script:Code1 = $LASTEXITCODE; return $o }
+function Listed { return @(Cli list --json | ConvertFrom-Json) }
+
+$bakery = Project 'bakery-site'; $gentle = Serve $bakery $Node 'server.js', '3100'
+$tide = Project 'tide-clock' 'pyproject.toml' '[project]'; $py = Serve $tide $Python '-m', 'http.server', '3101', '--bind', '127.0.0.1'
+$house = Project 'lighthouse'; New-Item -ItemType Directory -Force "$house/.git" | Out-Null
+$design = Project 'lighthouse/design'; $six = Serve $design $Node 'server.js', '3102', '-', '::1'
+$map = Project 'photo-map'; $stubborn = Serve $map $Node 'server.js', '3103', 'stubborn'
+$fam = Project 'family'; $family = Serve $fam $Node 'server.js', '3104', 'family'
+$tools = New-Item -ItemType Directory -Force 'C:/tools/agent'; [IO.File]::WriteAllText("$tools/cli.js", $Js); $agent = Serve $bakery $Node "$tools\cli.js", '3105'
+# 32-bit Python, where the machine has it.
+$py32exe = Get-ChildItem 'C:/hostedtoolcache/windows/Python/3*/x86/python.exe' -ErrorAction Ignore | Select-Object -Last 1
+if ($py32exe) { $old = Project 'old-mill' 'requirements.txt' ''; $py32 = Serve $old $py32exe.FullName '-m', 'http.server', '3106' }
+# Programs built inside a project: one for a console, one with windows.
+$built = Project 'mill-wheel' 'Cargo.toml' ''
+[IO.File]::WriteAllText("$built/build.ps1", @'
+foreach ($k in 'ConsoleApplication', 'WindowsApplication') { Add-Type -OutputType $k -OutputAssembly "$PSScriptRoot\$k.exe" -TypeDefinition 'using System; using System.Net; using System.Net.Sockets; class P { static void Main(string[] a) { new TcpListener(IPAddress.Loopback, int.Parse(a[0])).Start(); System.Threading.Thread.Sleep(-1); } }' }
+'@)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$built/build.ps1"
+$api = Serve $built "$built\ConsoleApplication.exe" '3107'; $desk = Serve $built "$built\WindowsApplication.exe" '3108'
+# The usual way: npm in a shell that you type in. Another server runs in the same console.
+$shop = Project 'corner-shop'; $other = Project 'neighbour'
+[IO.File]::WriteAllText("$shop/start.cmd", "@start `"`" /b /d `"$other`" node server.js 3401`r`n@call npm run dev`r`n")
+$shell = Serve $shop 'cmd.exe' '/k', 'start.cmd'
+Check 'the sample servers run' (Until 60 { (3100, 3101, 3103, 3104, 3105, 3107, 3108, 3400, 3401 | Where-Object { -not (Taken $_) }).Count -eq 0 -and (Answers 3102 '[::1]') -and (-not $py32exe -or (Taken 3106)) }) "$(3100..3108 + 3400, 3401 | Where-Object { -not (Taken $_) })"
+
+$list = Listed; $list | Format-Table port, project, kind, network, path | Out-String -Width 200
+function Of($port) { $list | Where-Object port -eq $port }
+Check 'it knows the project of a Node server' ((Of 3100).project -eq 'bakery-site' -and (Of 3100).path -eq $bakery -and (Of 3100).network)
+Check 'and of a Python server, only for this PC' ((Of 3101).project -eq 'tide-clock' -and (Of 3101).kind -eq 'Python' -and -not (Of 3101).network)
+Check 'a server on IPv6 only, in a part of a repository' ((Of 3102).project -eq 'lighthouse / design' -and -not (Of 3102).network)
+if ($py32exe) { Check 'a 32-bit server' ((Of 3106).project -eq 'old-mill' -and (Of 3106).path -eq $old) } else { '  --    no 32-bit Python on this machine' }
+Check 'a program built in the project' ((Of 3107).project -eq 'mill-wheel'); Check 'but not one with windows' (-not (Of 3108))
+Check 'npm in a shell' ((Of 3400).project -eq 'corner-shop' -and (Of 3401).project -eq 'neighbour')
+Check 'an agent on Node in a project is no server' (-not (Of 3105))
+$said = Cli stop 3105; Check 'and is not stopped' ($Code1 -eq 1 -and $said -match 'no dev server' -and (Answers 3105)) $said
+$said = Cli stop 135; Check 'nor is Windows' ($Code1 -eq 1 -and $said -match 'no dev server' -and (Taken 135)) $said
+$said = Cli stop 3999; Check 'a free port is free' ($Code1 -eq 1 -and $said -match 'Nothing listens') $said
+$text = Cli list; Check 'the list as text' ($text -match "3100\tbakery-site\t-\t(just started|\d+ min)") $text
+
+# The app itself.
+$app = StartApp 'real' '{"others":true}' @{ PORTINERIA_PANEL = '1'; PORTINERIA_KEEP = '1'; PORTINERIA_LOOK = 'light' }; Start-Sleep 6
+$h = [Win]::Of($app.Id) | Where-Object { [Win]::Title($_) -eq 'Portineria' -and [Win]::OnScreen($_, 200) } | Select-Object -First 1
+Check 'the panel is open' ([bool]$h); Picture 'panel-real' | Out-Null; TrayPicture $app 'tray-number'
+$root = [System.Windows.Automation.AutomationElement]::FromHandle($h)
+function Find1($name) { $root.FindFirst('Descendants', (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $name)) }
+# Brings a button into view and clicks it with the mouse.
+function Press($name) {
+  $b = Find1 $name; if (-not $b) { "  --    no button: $name"; return }
+  if ($b.Current.IsOffscreen) { try { $b.SetFocus() } catch { }; Start-Sleep 1; $b = Find1 $name }
+  $r = $b.Current.BoundingRectangle; [Win]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+}
+$n = $list.Count; Check 'it says how many there are' ([bool](Find1 "$n servers")) "$n"
+
+$before = [Win]::Of(0); Remove-Item "$bakery/asked.txt" -ErrorAction Ignore
+Press 'Open bakery-site, port 3100'
+Check 'Open shows it in the browser' (Until 40 { (Test-Path "$bakery/asked.txt") -and (Select-String "$bakery/asked.txt" -Pattern 'Mozilla' -Quiet) }) "$(Get-Content "$bakery/asked.txt" -ErrorAction Ignore)"
+Start-Sleep 3; Picture 'opened' | Out-Null
+foreach ($w in [Win]::Of(0) | Where-Object { $_ -notin $before }) { [uint32]$id = 0; [Win]::GetWindowThreadProcessId($w, [ref]$id) | Out-Null; if ($id -ne $app.Id) { Stop-Process -Id $id -Force -ErrorAction Ignore } }
+
+Press 'Stop bakery-site, port 3100'
+Check 'Stop presses Ctrl+C for a server alone in its console' (Until 15 { $gentle.HasExited -and (Test-Path "$bakery/bye.txt") }); Check 'and frees the port' (-not (Taken 3100))
+Check 'it leaves the list' (Until 10 { -not (Find1 'Stop bakery-site, port 3100') })
+Press 'Stop photo-map, port 3103'
+Check 'a server that ignores Ctrl+C runs on' ((Until 20 { [bool](Find1 'Force stop photo-map, port 3103') }) -and (Test-Path "$map/bye.txt") -and -not $stubborn.HasExited); Picture 'force-stop' | Out-Null
+Press 'Force stop photo-map, port 3103'; Check 'Force stop ends it' (Until 10 { $stubborn.HasExited -and -not (Taken 3103) })
+$child = Get-Process -Id ([int](Get-Content "$fam/child.txt")) -ErrorAction Ignore; $opened = Get-Process -Id ([int](Get-Content "$fam/opened.txt")) -ErrorAction Ignore
+Check 'a server with a child and an open Notepad' ($child -and $opened)
+$said = Cli stop 3104; Check 'stops together with its child' ($Code1 -eq 0 -and $said -match '3104 is free' -and (Until 5 { $family.HasExited -and $child.HasExited })) $said
+Check 'and leaves the Notepad it opened' (-not $opened.HasExited); if ($opened -and -not $opened.HasExited) { $opened.Kill() }
+
+$npm = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($shell.Id)" | Where-Object CommandLine -match 'npm-cli'
+$said = Cli stop 3400; Check 'npm run dev stops' ($Code1 -eq 0 -and (Until 5 { -not (Taken 3400) })) $said
+Check 'with npm itself' ($npm -and (Until 5 { -not (Get-Process -Id $npm.ProcessId -ErrorAction Ignore) })) "$($npm.ProcessId)"
+Check 'at once, without Ctrl+C, because it shares its console' (-not (Test-Path "$shop/bye.txt"))
+Start-Sleep 2; Check 'the shell and the other server in that console go on' (-not $shell.HasExited -and (Answers 3401) -and -not (Test-Path "$other/bye.txt"))
+foreach ($x in @(3101, $py), @(3102, $six), @(3107, $api)) { $said = Cli stop $x[0]; Check "port $($x[0]) stops" ($Code1 -eq 0 -and $x[1].WaitForExit(5000)) $said }
+if ($py32exe) { $said = Cli stop 3106; Check 'the 32-bit server stops' ($Code1 -eq 0 -and $py32.WaitForExit(5000)) $said }
+Check 'everything unrelated survived' ((Answers 3105) -and (Answers 3401) -and (Taken 3108) -and -not $agent.HasExited -and -not $desk.HasExited)
+
+Check 'the panel follows' (Until 10 { [bool](Find1 '1 server') }); Picture 'panel-one-left' | Out-Null; TrayPicture $app 'tray-one'
+Press 'Show the number in the icon'; Start-Sleep 1; TrayPicture $app 'tray-open'
+Check 'the setting is saved' ((Get-Content "$($app.Data)/state.json" | ConvertFrom-Json).count -eq $false)
+$fold = $root.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match '^Other ports in use, \d+, shown$' } | Select-Object -First 1
+Press $fold.Current.Name; Start-Sleep 1; Check 'the other ports fold away' ((Get-Content "$($app.Data)/state.json" | ConvertFrom-Json).others -eq $false); Picture 'panel-folded' | Out-Null
+Cli stop 3401 | Out-Null; Check 'nobody in' (Until 15 { [bool](Find1 'Nobody in') }); Start-Sleep 1; TrayPicture $app 'tray-closed'; Picture 'panel-nobody' | Out-Null
+StopApp $app
+
+$app = StartApp 'idle'; Start-Sleep 8; $app.Refresh(); $c = $app.TotalProcessorTime.TotalSeconds; Start-Sleep 30; $app.Refresh(); $c = $app.TotalProcessorTime.TotalSeconds - $c
+Check 'it rests while the panel is closed' ($c -lt 0.6) "$c s of processor time in 30 s"; "  --    $c s of processor time in 30 s"; StopApp $app
+
+# The command in a terminal, where it has to find the console itself.
+$again = Serve $bakery $Node 'server.js', '3100'; Until 10 { Taken 3100 } | Out-Null
+$cli = Resolve-Path "$Root/build/windows/win-x64/Portineria/cli"
+Check 'portineria.cmd' ((cmd /c "$cli\portineria.cmd" list | Out-String) -match "3100\tbakery-site")
+$t = Serve $cli 'cmd.exe' '/k', 'portineria.cmd list & portineria.cmd stop 3100 & portineria.cmd stop 135' 'Normal'; Start-Sleep 12; Picture 'terminal' | Out-Null
+Check 'stop from a terminal' ($again.HasExited -and -not $t.HasExited)
+foreach ($p in $script:Servers) { if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction Ignore } }
+LikeAPerson
+Finish
