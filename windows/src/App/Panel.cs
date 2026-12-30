@@ -44,7 +44,7 @@ sealed class Panel(Store<AppState> store, Engine engine)
             rows.Children.Add(Fold(others.Count));
             if (store.State.Others) foreach (var e in others) rows.Children.Add(Other(e));
         }
-        list = new ScrollViewer { Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Margin = new Thickness(0, 6, -14, 6), Padding = new Thickness(0, 0, 14, 0) };
+        list = new ScrollViewer { Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Margin = new Thickness(0, 6, -14, 10), Padding = new Thickness(0, 0, 14, 0) };
         var d = Display.UnderPointer(); list.MaxHeight = Math.Clamp(d.Work.Height / d.Scale - 270, 160, 440); double back = scrolled; scrolled = 0; list.Loaded += (s, _) => ((ScrollViewer)s).ScrollToVerticalOffset(back);
         var head = Ui.Between(Ui.Text("Portineria", 20, bold: true), Ui.Text(servers.Count == 0 ? "Nobody in" : servers.Count == 1 ? "1 server" : $"{servers.Count} servers", faint: true)); head.Margin = new Thickness(0, 0, 0, 12);
         var number = Ui.Check("Show the number in the icon", store.State.Count, v => store.Update(s => s with { Count = v })); number.Margin = new Thickness(0, 12, 0, 0);
