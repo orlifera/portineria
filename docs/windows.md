@@ -2,7 +2,7 @@
 
 The Windows version, in beta. It needs Windows 11.
 
-**What has been tested:** GitHub's Windows machine (Windows Server 2025, one display at 100%) builds it on every change and starts real servers in sample projects: Node, Python, 32-bit Python, `npm run dev` in a command prompt, and a program built inside a project. It checks the list, clicks *Open*, *Stop* and *Force stop* with the mouse, and checks that the shell, a second server in the same console, a script installed elsewhere and a Notepad that a server had opened all go on.
+**What has been tested:** GitHub's Windows machine (Windows Server 2025, one display at 100%) builds it on every change and starts real servers in sample projects: Node, Python, `npm run dev` in a command prompt, and programs built inside a project, 64-bit and 32-bit. It checks the list, clicks *Open*, *Stop* and *Force stop* with the mouse, and checks that the shell, a second server in the same console, a script installed elsewhere and a Notepad that a server had opened all go on.
 
 **What hasn't:** nobody has used it on a real PC. Docker Desktop and WSL, servers that run as administrator, Windows Terminal and the terminals inside editors, several displays, scaling above 100%, and the glass of the panel are untested. The Arm build has never been run.
 
@@ -21,7 +21,7 @@ On the Mac, *Stop* always asks the server politely, as Control-C does. Windows c
 - **The server has a console to itself**, together with the commands that started it: *Stop* sends Ctrl+C. If the server ignores that for 6 seconds, the button turns into *Force stop*.
 - **It shares its console**, which is the usual case when you typed `npm run dev` in a terminal, **or it has none:** *Stop* ends it at once, like *End task* in Task Manager. The server can't save or clean up anything first.
 
-Either way your shell stays open. Stop also ends the command that started the server, such as npm, and what that command started: runtimes, npm's own shells, and console programs inside the project. A browser or an editor that the server opened stays.
+Either way your shell stays open. Stop also ends the command that started the server, such as npm, and what that command started: runtimes, npm's own shells, and console programs inside the project. Portineria doesn't end a browser or an editor that the server opened. Node may, because it can take the programs it started down with it.
 
 Before stopping, Portineria looks again whether it still is the same process.
 

@@ -24,9 +24,18 @@ sealed class Panel(Store<AppState> store, Engine engine)
     public void Refresh(Flyout flyout)
     {
         // Not under a finger: a click ends on the button where it began, and a menu belongs to its row.
-        if (!flyout.Open || menu || Mouse.LeftButton == MouseButtonState.Pressed || Text() == shown) return;
+        if (!flyout.Open || menu || Mouse.LeftButton == MouseButtonState.Pressed) return;
+        if (Text() == shown) { if (list != null && Window.GetWindow(list) is { } open) Settle(open); return; }
         var focus = Keyboard.FocusedElement is DependencyObject f ? AutomationProperties.GetName(f) : ""; scrolled = list?.VerticalOffset ?? 0;
-        flyout.Rebuild(); if (focus != "" && list?.Parent is DependencyObject root) Find(root, focus)?.Focus();
+        flyout.Rebuild(); if (list != null && Window.GetWindow(list) is { } w) { w.UpdateLayout(); Settle(w); w.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => Settle(w)); }
+        if (focus != "" && list?.Parent is DependencyObject root) Find(root, focus)?.Focus();
+    }
+    /// Back next to the clock after the panel has grown or shrunk. Flyout does that too, but with the height from before.
+    static void Settle(Window w)
+    {
+        var h = new System.Windows.Interop.WindowInteropHelper(w).Handle; if (h == 0 || !w.IsVisible) return;
+        var d = Display.Of(h); Native.GetWindowRect(h, out var r); int gap = (int)(12 * d.Scale), y = d.Work.Top > d.Bounds.Top ? d.Work.Top + gap : Math.Max(d.Work.Top, d.Work.Bottom - r.Height - gap);
+        if (y != r.Top) Native.SetWindowPos(h, 0, r.Left, y, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
     }
     static FrameworkElement? Find(DependencyObject at, string name)
     {

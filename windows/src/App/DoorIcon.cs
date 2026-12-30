@@ -32,7 +32,7 @@ sealed class DoorIcon : IDisposable
         {
             c.PushTransform(new ScaleTransform(size / 32.0, size / 32.0));
             var ink = new SolidColorBrush(Theme.DarkTaskbar ? Colors.White : Color.FromRgb(20, 20, 20)); bool number = count && servers > 0;
-            Door(c, ink, number ? 0 : 6, number ? 14 : 20, servers > 0); if (number) Number(c, ink, servers > 99 ? "99" : $"{servers}");
+            Door(c, ink, number ? 0 : 6, number ? 13 : 20, servers > 0); if (number) Number(c, ink, servers > 99 ? "99" : $"{servers}");
         }
         var png = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32); png.Render(visual);
         using var s = new System.IO.MemoryStream(); var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(png)); e.Save(s); s.Position = 0;
@@ -52,7 +52,7 @@ sealed class DoorIcon : IDisposable
     static void Number(DrawingContext c, Brush ink, string n)
     {
         var shape = new FormattedText(n, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Ui.Font, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), 100, ink, 1).BuildGeometry(default);
-        var r = shape.Bounds; double k = Math.Min(16 / r.Width, 22 / r.Height);
+        var r = shape.Bounds; double k = Math.Min(15.5 / r.Width, 22 / r.Height);
         c.PushTransform(new MatrixTransform(k, 0, 0, k, 24 - k * (r.X + r.Width / 2), 16 - k * (r.Y + r.Height / 2))); c.DrawGeometry(ink, null, shape); c.Pop();
     }
     public void Dispose() { SystemEvents.UserPreferenceChanged -= Look; icon.Visible = false; icon.Dispose(); if (handle != IntPtr.Zero) Native.DestroyIcon(handle); handle = IntPtr.Zero; }
