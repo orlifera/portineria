@@ -62,4 +62,16 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: file.appendingPathExtension("damaged"), encoding: .utf8), "oops"); XCTAssertFalse(Store(folder: d).state.count)
         XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int, 0o600)
     }
+    func testAnEmptySettingsFileKeepsEveryDefault() throws { XCTAssertEqual(try JSONDecoder().decode(AppState.self, from: Data("{}".utf8)), AppState()) }
+    func testTheKindComesFromTheCommandAbove() {
+        let shop = "/Users/me/code/shop", vite = proc(50, 40, "/opt/bin/node", shop, ["node", shop + "/node_modules/.bin/vite"]), sh = proc(51, 50, "/bin/sh", shop, ["sh", "-c", "node worker.js"]), web = proc(52, 51, "/opt/bin/node", shop, ["node", "worker.js"])
+        let e = entries([Listener(pid: 52, port: 3000, everywhere: false), Listener(pid: 50, port: 3001, everywhere: false)], [vite, sh, web, proc(40, 1, "/x/claude", shop, ["astro"])])
+        XCTAssertEqual(e.map(\.kind), ["Vite", "Vite"], "through the shell, but not up to an agent"); XCTAssertEqual(e.map(\.id), [3000, 3001])
+        XCTAssertEqual(Ports.kind([proc(1, 1, "/opt/bin/node", "/x", ["", "vite"])]), "Vite", "an empty argument is skipped")
+    }
+    func testStopReachesTheWholeWorkspace() {
+        let mono = "/Users/me/code/mono", web = proc(52, 50, group: 50, "/opt/bin/node", mono + "/apps/web")
+        XCTAssertEqual(Ports.aim(at: web, table([proc(50, 40, group: 50, "/opt/bin/node", mono), web])), .group(50))
+        for other in ["/", "/Users/me/code/mono2", "/Users/me/code/mono/apps/web2"] { XCTAssertEqual(Ports.aim(at: web, table([proc(50, 40, group: 50, "/opt/bin/node", other), web])), .these([52]), other) }
+    }
 }
