@@ -40,13 +40,8 @@ $famShell = Serve $fam 'cmd.exe' '/k', "`"$Python`" app.py"
 $tools = New-Item -ItemType Directory -Force 'C:/tools/agent'; [IO.File]::WriteAllText("$tools/cli.js", $Js); $agent = Serve $bakery $Node "$tools\cli.js", '3105'
 # Programs built inside a project: one for a console, one with windows, and a 32-bit one.
 $built = Project 'mill-wheel' 'Cargo.toml' ''
-[IO.File]::WriteAllText("$built/build.ps1", @'
-foreach ($k in @('exe', 'x64', 'console'), @('winexe', 'x64', 'desk'), @('exe', 'x86', 'small')) {
-  $o = New-Object System.CodeDom.Compiler.CompilerParameters; $o.GenerateExecutable = $true; $o.OutputAssembly = "$PSScriptRoot\$($k[2]).exe"; $o.CompilerOptions = "/target:$($k[0]) /platform:$($k[1])"; [void]$o.ReferencedAssemblies.Add('System.dll')
-  Add-Type -CompilerParameters $o -TypeDefinition 'using System; using System.IO; using System.Net; using System.Net.Sockets; class P { static void Main(string[] a) { File.WriteAllText("bits" + a[0] + ".txt", (IntPtr.Size * 8).ToString()); new TcpListener(IPAddress.Loopback, int.Parse(a[0])).Start(); System.Threading.Thread.Sleep(-1); } }'
-}
-'@)
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$built/build.ps1"
+[IO.File]::WriteAllText("$built/main.cs", 'using System; using System.IO; using System.Net; using System.Net.Sockets; class P { static void Main(string[] a) { File.WriteAllText("bits" + a[0] + ".txt", (IntPtr.Size * 8).ToString()); new TcpListener(IPAddress.Loopback, int.Parse(a[0])).Start(); System.Threading.Thread.Sleep(-1); } }')
+foreach ($k in @('exe', 'x64', 'console'), @('winexe', 'x64', 'desk'), @('exe', 'x86', 'small')) { & "$env:windir/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo "/target:$($k[0])" "/platform:$($k[1])" "/out:$built\$($k[2]).exe" "$built\main.cs" }
 $api = Serve $built "$built\console.exe" '3107'; $desk = Serve $built "$built\desk.exe" '3108'; $small = Serve $built "$built\small.exe" '3106'
 # The usual way: npm in a shell that you type in. Another server runs in the same console.
 $shop = Project 'corner-shop'; $other = Project 'neighbour'
