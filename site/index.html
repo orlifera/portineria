@@ -42,14 +42,12 @@
   footer { padding-block: 28px 40px; font-size: 16px; background: var(--card); border-top: 1px solid #e3cf9b; } footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   @media (max-width: 800px) { .two, .three { grid-template-columns: minmax(0, 1fr); } .head { padding-block: 48px 64px; } .sec { padding-block: 64px; } .bells { padding: 18px; } .bells li { grid-template-columns: 48px 1fr auto; gap: 10px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-.badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
-.badges a { display: block; line-height: 0; }
 </style>
 </head>
 <body>
 <main>
 <section class="wrap two head">
-  <div><h1>Who’s on port 3000?</h1><p>Portineria knows. It shows every dev server on your Mac with its project, and stops the one you forgot about.</p><a class="get" href="#install">Get Portineria</a><p class="badges"><a href="https://github.com/orlifera/portineria/actions/workflows/tests.yml"><img src="badges/tests.svg" alt="Tests, latest result" height="24"></a><a href="https://github.com/orlifera/portineria#tests" title="The share of the app’s logic that the tests run. Windows and calls to macOS aren’t counted."><img src="badges/coverage.svg" alt="Test coverage of the app’s logic" height="24"></a><a href="https://github.com/orlifera/portineria/releases/latest"><img src="badges/version.svg" alt="Latest version" height="24"></a></p></div>
+  <div><h1>Who’s on port 3000?</h1><p>Portineria knows. It shows every dev server on your Mac with its project, and stops the one you forgot about.</p><a class="get" href="#install">Get Portineria</a></div>
   <div class="bells" role="group" aria-label="Try it: a panel of dev servers"><ul id="bells"></ul><p id="said" role="status">Go on, stop one.</p></div>
 </section>
 
@@ -83,7 +81,7 @@ Stopped bakery-site, 3000 is free</pre>
 </div><div class="wrap" id="windows" style="margin-top:56px"><h3>On Windows 11, in beta</h3><p style="margin-top:8px">The same list, next to the clock. Stop presses Control-C for a server that has a console to itself. In a terminal that you type in, Windows can’t do that for one program alone, so there the server ends at once and can’t save anything first. Your shell stays. <a href="WINDOWS_URL/Portineria-win-x64.zip">Download for Windows</a> (WINDOWS_MB MB), or <a href="WINDOWS_URL/Portineria-win-arm64.zip">for a PC with an Arm chip</a>.</p>
 <p class="small" style="margin-top:8px">It passes its tests on a Windows machine at GitHub, but nobody has used it on a real PC yet. Unzip it and open Portineria.exe. Windows will warn that it doesn’t know who made it: choose <b>More info</b>, then <b>Run anyway</b>.</p></div></section>
 </main>
-<footer><div class="wrap"><a href="https://github.com/orlifera/portineria">Source on GitHub</a><a href="https://vetrata-app.netlify.app/">Vetrata, Command-Tab by project</a><a href="https://cornice-app.netlify.app/">Cornice, a glass bar for your Mac</a></div></footer>
+<footer><div class="wrap"><a href="https://github.com/orlifera/portineria">Source on GitHub</a><a href="https://vetrata-app.netlify.app/">Vetrata, Command-Tab by project</a><a href="https://cornice-app.netlify.app/">Cornice, a glass bar for your Mac</a><span>Made by Orlando Ferazzani</span><a href="https://github.com/orlifera">GitHub</a><a href="https://orlandoferazzani.dev/">Portfolio</a></div></footer>
 <script>
   const people = [[3000, "bakery-site", "Next.js, 24 min"], [5173, "tide-clock", "Vite, 5 h"], [6006, "lighthouse / design", "Storybook, 3 days"], [8000, "photo-map", "Django, just started"]];
   const list = document.getElementById("bells"), said = document.getElementById("said");
