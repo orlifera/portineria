@@ -4,6 +4,8 @@
 
 # Portineria
 
+[![Tests](https://raw.githubusercontent.com/orlifera/portineria/badges/tests.svg)](https://github.com/orlifera/portineria/actions/workflows/tests.yml) [![Core coverage](https://raw.githubusercontent.com/orlifera/portineria/badges/coverage.svg)](#tests) [![Version](https://raw.githubusercontent.com/orlifera/portineria/badges/version.svg)](https://github.com/orlifera/portineria/releases/latest)
+
 **Who's on port 3000? See every dev server on your Mac, and stop it with a click.**
 
 Native Swift, for macOS 26 and later on Apple silicon. No permissions needed. There is a [version for Windows 11](docs/windows.md) too, in beta.

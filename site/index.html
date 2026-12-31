@@ -43,13 +43,15 @@
   @media (max-width: 800px) { .two, .three { grid-template-columns: minmax(0, 1fr); } .head { padding-block: 48px 64px; } .sec { padding-block: 64px; } .bells { padding: 18px; } .bells li { grid-template-columns: 48px 1fr auto; gap: 10px; } }
   @media (max-width: 400px) { .bells { padding: 14px; } .bells li { grid-template-columns: 42px 1fr auto; gap: 8px; } .tag { padding: 8px 10px; } .tag strong { font-size: 16px; } .bells button { width: 64px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+.badges a { display: block; line-height: 0; }
   @media (max-width: 600px) { footer span:last-of-type { flex-basis: 100%; } }
 </style>
 </head>
 <body>
 <main>
 <section class="wrap two head">
-  <div><h1>Who’s on port 3000?</h1><p>Portineria knows. It shows every dev server on your Mac with its project, and stops the one you forgot about.</p><a class="get" href="#install">Get Portineria</a></div>
+  <div><h1>Who’s on port 3000?</h1><p>Portineria knows. It shows every dev server on your Mac with its project, and stops the one you forgot about.</p><a class="get" href="#install">Get Portineria</a><p class="badges"><a href="https://github.com/orlifera/portineria/actions/workflows/tests.yml"><img src="badges/tests.svg" alt="Tests, latest result" height="24"></a><a href="https://github.com/orlifera/portineria#tests" title="The share of the app’s logic that the tests run. Windows and calls to macOS aren’t counted."><img src="badges/coverage.svg" alt="Test coverage of the app’s logic" height="24"></a><a href="https://github.com/orlifera/portineria/releases/latest"><img src="badges/version.svg" alt="Latest version" height="24"></a></p></div>
   <div class="bells" role="group" aria-label="Try it: a panel of dev servers"><ul id="bells"></ul><p id="said" role="status">Go on, stop one.</p></div>
 </section>
 
